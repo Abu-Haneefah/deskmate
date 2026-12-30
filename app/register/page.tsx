@@ -82,9 +82,17 @@ export default function RegisterPage() {
       });
 
       if (error) {
+        // Show user-friendly message instead of raw Supabase error details
+        const errorMessage =
+          error.message.includes("Email not confirmed")
+            ? "Please check your email and confirm your address"
+            : error.message.includes("Too many requests")
+              ? "Too many attempts. Please try again later"
+              : "Registration failed. Please try again.";
+
         toast({
           title: "Registration failed",
-          description: error.message,
+          description: errorMessage,
           variant: "error",
         });
         setSubmitting(false);
@@ -98,9 +106,12 @@ export default function RegisterPage() {
       });
       setSubmitted(true);
     } catch (err) {
+      // Show user-friendly message instead of raw error details
+      const errorMessage = err instanceof Error ? "Registration failed. Please try again." : "Unable to register right now.";
+
       toast({
         title: "Registration error",
-        description: err instanceof Error ? err.message : "Unable to register right now.",
+        description: errorMessage,
         variant: "error",
       });
     } finally {
@@ -239,6 +250,12 @@ export default function RegisterPage() {
                     className="inline-flex h-10 items-center justify-center rounded-[10px] border border-outline-variant px-4 text-xs font-semibold text-ink hover:bg-surface-low"
                   >
                     Return home
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="inline-flex h-10 items-center justify-center rounded-[10px] bg-copper/10 text-copper/60 px-4 text-xs font-medium hover:text-copper transition-colors"
+                  >
+                    Register another account
                   </Link>
                 </div>
               </div>
