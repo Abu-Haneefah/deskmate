@@ -1,26 +1,158 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Core Deskmate Brand Palette */
+  --ink: #1C1A4A;
+  --deep-ink: #17153B;
+  --copper: #C8744A;
+  --light-copper: #E39A74;
+  --ivory: #FAF6EE;
+  --sand: #EDE6D8;
+  --graphite: #20202C;
+  --slate: #7B7A8A;
+
+  /* Semantic Surface & Accent Tokens */
+  --copper-tint: #FFEDE6;
+  --on-copper-tint: #75340E;
+  --primary: #1C1A4A;
+  --on-primary: #FFFFFF;
+  --primary-container: #17153B;
+  --on-primary-container: #FAF6EE;
+  --secondary: #934A24;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #FFEDE6;
+  --on-secondary-container: #561F00;
+
+  --surface: #FAF6EE;
+  --on-surface: #20202C;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F4F0E8;
+  --surface-container: #EDE6D8;
+  --surface-container-high: #E6E2DA;
+  --on-surface-variant: #5F5D67;
+  --outline: #7B7A8A;
+  --outline-variant: #DDD6C7;
+
+  /* Status Tokens */
+  --success: #1F6E4A;
+  --on-success: #FFFFFF;
+  --success-container: #E6F4EC;
+  --on-success-container: #0F402A;
+  --warning: #9A5B13;
+  --on-warning: #FFFFFF;
+  --warning-container: #FDF2E4;
+  --on-warning-container: #5C3406;
+  --error: #BA1A1A;
+  --on-error: #FFFFFF;
+  --error-container: #FFDAD6;
+  --on-error-container: #410002;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ink: var(--ink);
+  --color-deep-ink: var(--deep-ink);
+  --color-copper: var(--copper);
+  --color-light-copper: var(--light-copper);
+  --color-ivory: var(--ivory);
+  --color-sand: var(--sand);
+  --color-graphite: var(--graphite);
+  --color-slate: var(--slate);
+
+  --color-copper-tint: var(--copper-tint);
+  --color-on-copper-tint: var(--on-copper-tint);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+
+  --color-surface: var(--surface);
+  --color-on-surface: var(--on-surface);
+  --color-surface-lowest: var(--surface-container-lowest);
+  --color-surface-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-high: var(--surface-container-high);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+
+  --color-success: var(--success);
+  --color-success-container: var(--success-container);
+  --color-on-success-container: var(--on-success-container);
+  --color-warning: var(--warning);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
+  --color-error: var(--error);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: "Manrope", system-ui, sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    background-color: var(--ivory);
+    color: var(--graphite);
+    font-family: var(--font-manrope), "Manrope", system-ui, sans-serif;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--ivory);
+    color: var(--graphite);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: rgba(200, 116, 74, 0.22);
+    color: var(--deep-ink);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature paper grain subtle overlay for hero surfaces */
+.paper-surface {
+  background-color: var(--ivory);
+  background-image: radial-gradient(rgba(28, 26, 74, 0.025) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Subtle pulsing animation for lowest-stock copper bar */
+@keyframes copper-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.52;
+  }
+}
+
+.animate-copper-pulse {
+  animation: copper-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-copper-pulse {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
 }

@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Deskmate files
+Deskmate_Agent_Build_Prompt.md
+Deskmate_Brand_Guidelines.pdf
+deskmate_design_system.md
+Deskmate_PRD.pdf
