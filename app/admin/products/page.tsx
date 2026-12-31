@@ -37,7 +37,15 @@ interface SheetRow {
   quantity: number;
   threshold: number;
   published: boolean;
+  image?: string;
 }
+
+const DEFAULT_ROW_IMAGES: Record<string, string> = {
+  r1: "/images/prod-a4-paper.jpg",
+  r2: "/images/prod-bic-pens.jpg",
+  r4: "/images/prod-exercise-books.jpg",
+  r6: "/images/prod-stapler.jpg",
+};
 
 const INITIAL_ROWS: SheetRow[] = [
   {
@@ -52,6 +60,7 @@ const INITIAL_ROWS: SheetRow[] = [
     quantity: 4,
     threshold: 5,
     published: true,
+    image: "/images/prod-a4-paper.jpg",
   },
   {
     id: "r2",
@@ -65,6 +74,7 @@ const INITIAL_ROWS: SheetRow[] = [
     quantity: 34,
     threshold: 8,
     published: true,
+    image: "/images/prod-bic-pens.jpg",
   },
   {
     id: "r3",
@@ -91,6 +101,7 @@ const INITIAL_ROWS: SheetRow[] = [
     quantity: 5,
     threshold: 5,
     published: true,
+    image: "/images/prod-exercise-books.jpg",
   },
   {
     id: "r5",
@@ -117,6 +128,7 @@ const INITIAL_ROWS: SheetRow[] = [
     quantity: 16,
     threshold: 4,
     published: true,
+    image: "/images/prod-stapler.jpg",
   },
 ];
 
@@ -181,6 +193,7 @@ export default function AdminProductsPage() {
   // Edit modal state
   const [editRow, setEditRow] = useState<SheetRow | null>(null);
   const [editCustomCategory, setEditCustomCategory] = useState("");
+  const [editUploadingImage, setEditUploadingImage] = useState(false);
 
   const categoryOptions = useMemo(() => {
     const builtIn = [
@@ -204,8 +217,37 @@ export default function AdminProductsPage() {
   }, [draftRows, dbCategories]);
 
   const openEditModal = (row: SheetRow) => {
-    setEditRow({ ...row, piecesPerPack: row.piecesPerPack ?? 1 });
+    setEditRow({
+      ...row,
+      piecesPerPack: row.piecesPerPack ?? 1,
+      image: row.image ?? DEFAULT_ROW_IMAGES[row.id],
+    });
     setEditCustomCategory("");
+  };
+
+  const handleEditImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !editRow) return;
+
+    setEditUploadingImage(true);
+    try {
+      let nextUrl = "";
+      try {
+        const uploaded = await uploadProductImageToCloudinary(file);
+        nextUrl = uploaded.secure_url;
+      } catch {
+        // Fallback local preview when Cloudinary preset isn't configured
+        nextUrl = URL.createObjectURL(file);
+      }
+      setEditRow((prev) => (prev ? { ...prev, image: nextUrl } : prev));
+      toast({
+        title: "Image updated",
+        description: "Click Save changes to keep the new product image.",
+        variant: "info",
+      });
+    } finally {
+      setEditUploadingImage(false);
+    }
   };
 
   const handleSaveEditModal = (e: React.FormEvent) => {
@@ -471,6 +513,7 @@ export default function AdminProductsPage() {
       quantity: qty,
       threshold: 5,
       published: true,
+      image: imagePreviewUrls[0],
     };
 
     persistInventory([created, ...savedRows]);
@@ -798,7 +841,7 @@ export default function AdminProductsPage() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
               transition={{ duration: MOTION.duration.surface, ease: MOTION.ease.paper }}
-              className="relative z-10 w-full max-w-lg rounded-2xl border border-outline-variant bg-surface-lowest p-6 shadow-2xl space-y-4"
+              className="relative z-10 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-outline-variant bg-surface-lowest p-6 shadow-2xl space-y-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -817,6 +860,61 @@ export default function AdminProductsPage() {
                 >
                   <X className="h-4 w-4" />
                 </button>
+              </div>
+
+              {/* Current Product Image & Replace Control */}
+              <div className="flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-low/50 p-3.5 sm:flex-row sm:items-center">
+                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-outline-variant bg-surface-lowest">
+                  {editRow.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={editRow.image}
+                      alt={editRow.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-1 text-[10px] text-slate">
+                      <ImagePlus className="h-5 w-5 text-copper/70" />
+                      <span>No image</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex-1 space-y-2">
+                  <div>
+                    <p className="text-xs font-semibold text-ink">Product image</p>
+                    <p className="text-[11px] text-slate">
+                      Preview the current photo or upload a replacement.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] border border-outline-variant bg-surface-lowest px-3 text-[11px] font-semibold text-ink transition-colors hover:border-copper hover:text-copper">
+                      <ImagePlus className="h-3.5 w-3.5 text-copper" />
+                      <span>
+                        {editUploadingImage
+                          ? "Uploading…"
+                          : editRow.image
+                            ? "Change image"
+                            : "Upload image"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleEditImagePick}
+                        className="sr-only"
+                      />
+                    </label>
+                    {editRow.image && (
+                      <button
+                        type="button"
+                        onClick={() => setEditRow({ ...editRow, image: undefined })}
+                        className="inline-flex h-8 items-center rounded-[8px] border border-error/25 bg-surface-lowest px-2.5 text-[11px] font-semibold text-error hover:bg-error-container/50 cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="grid gap-3.5 sm:grid-cols-2">
