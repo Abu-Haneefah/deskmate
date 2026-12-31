@@ -22,7 +22,6 @@ import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { useToast } from "@/components/shared/ToastProvider";
 import { useAdminProfile } from "@/features/admin/AdminProfileProvider";
 import { loadFinancialSnapshot, type FinancialSnapshot } from "@/lib/finance";
-import { AUDIT_LOG, LOW_STOCK_ITEMS } from "@/lib/demo-data";
 import { formatNaira, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MOTION } from "@/config/motion";
@@ -285,9 +284,14 @@ export default function AdminDashboardPage() {
               <Badge variant="copper">{lowStockCount} alerts</Badge>
             </div>
 
+            {(finance?.lowStockItems.length ?? 0) === 0 ? (
+              <div className="mt-6 rounded-xl border border-dashed border-outline-variant bg-surface-low/40 px-4 py-8 text-center text-xs text-slate">
+                All active variants are above their reorder thresholds.
+              </div>
+            ) : (
             <div className="mt-6 space-y-4">
-              {LOW_STOCK_ITEMS.map((item) => {
-                const ratio = Math.min(100, Math.round((item.remaining / 8) * 100));
+              {finance?.lowStockItems.map((item) => {
+                const ratio = Math.min(100, Math.round((item.remaining / Math.max(item.threshold * 2, 6)) * 100));
                 return (
                   <div key={item.id} className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
@@ -315,6 +319,7 @@ export default function AdminDashboardPage() {
                 );
               })}
             </div>
+            )}
           </div>
 
           <div className="mt-6 flex items-center justify-between gap-3 border-t border-outline-variant/60 pt-4">
@@ -418,8 +423,13 @@ export default function AdminDashboardPage() {
               </Link>
             </div>
 
+            {(finance?.auditLogs.length ?? 0) === 0 ? (
+              <div className="mt-5 rounded-xl border border-dashed border-outline-variant bg-surface-low/40 px-4 py-8 text-center text-xs text-slate">
+                No admin audit events recorded yet.
+              </div>
+            ) : (
             <div className="mt-5 divide-y divide-outline-variant/50">
-              {AUDIT_LOG.map((entry) => {
+              {finance?.auditLogs.map((entry) => {
                 const Icon =
                   entry.type === "sale"
                     ? AlertTriangle
@@ -452,6 +462,7 @@ export default function AdminDashboardPage() {
                 );
               })}
             </div>
+            )}
           </div>
 
           <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-outline-variant/80 bg-surface-low px-4 py-3 text-xs">

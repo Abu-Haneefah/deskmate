@@ -6,6 +6,7 @@ import {
   Download,
   ImagePlus,
   PackagePlus,
+  Pencil,
   Plus,
   RotateCcw,
   Save,
@@ -19,6 +20,7 @@ import { Select } from "@/components/ui/Select";
 import { useConfirm } from "@/components/shared/ConfirmDialog";
 import { useToast } from "@/components/shared/ToastProvider";
 import { SeededBundlesEditor } from "@/components/admin/SeededBundlesEditor";
+import { CategoriesManager } from "@/components/admin/CategoriesManager";
 import { uploadProductImageToCloudinary } from "@/lib/cloudinary";
 import { cn } from "@/lib/utils";
 import { MOTION } from "@/config/motion";
@@ -28,6 +30,7 @@ interface SheetRow {
   sku: string;
   name: string;
   packSize: string;
+  piecesPerPack: number;
   category: string;
   costPrice: number;
   sellingPrice: number;
@@ -42,6 +45,7 @@ const INITIAL_ROWS: SheetRow[] = [
     sku: "DM-PAP-080-RM",
     name: "Double A A4 Copy Paper",
     packSize: "Ream (500 sheets)",
+    piecesPerPack: 500,
     category: "Paper & books",
     costPrice: 6800,
     sellingPrice: 9500,
@@ -54,6 +58,7 @@ const INITIAL_ROWS: SheetRow[] = [
     sku: "DM-PEN-050-BX",
     name: "Bic Cristal Ballpoint Pens",
     packSize: "Pack of 50",
+    piecesPerPack: 50,
     category: "Writing",
     costPrice: 2900,
     sellingPrice: 4200,
@@ -66,6 +71,7 @@ const INITIAL_ROWS: SheetRow[] = [
     sku: "DM-TON-085-UN",
     name: "HP 85A Black LaserJet Toner",
     packSize: "Single cartridge",
+    piecesPerPack: 1,
     category: "Printing",
     costPrice: 34000,
     sellingPrice: 48500,
@@ -78,6 +84,7 @@ const INITIAL_ROWS: SheetRow[] = [
     sku: "DM-EXB-040-PK",
     name: "40-Leaf Exercise Books",
     packSize: "Pack of 12",
+    piecesPerPack: 12,
     category: "Paper & books",
     costPrice: 2400,
     sellingPrice: 3600,
@@ -90,6 +97,7 @@ const INITIAL_ROWS: SheetRow[] = [
     sku: "DM-MRK-012-AS",
     name: "Whiteboard Markers Set",
     packSize: "Pack of 12",
+    piecesPerPack: 12,
     category: "Writing",
     costPrice: 4200,
     sellingPrice: 6500,
@@ -102,6 +110,7 @@ const INITIAL_ROWS: SheetRow[] = [
     sku: "DM-STP-010-UN",
     name: "Heavy-Duty Metal Stapler",
     packSize: "Unit + 1,000 staples",
+    piecesPerPack: 1,
     category: "Desk & office",
     costPrice: 7800,
     sellingPrice: 11800,
@@ -119,7 +128,8 @@ export default function AdminProductsPage() {
   const [savedRows, setSavedRows] = useState<SheetRow[]>(INITIAL_ROWS);
   const [draftRows, setDraftRows] = useState<SheetRow[]>(INITIAL_ROWS);
   const [query, setQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<"sheet" | "bundles">("sheet");
+  const [activeTab, setActiveTab] = useState<"sheet" | "bundles" | "categories">("sheet");
+  const [dbCategories, setDbCategories] = useState<string[]>([]);
   const [showAddModal, setShowAddModal] = useState(false);
 
   // Restock modal state
@@ -159,12 +169,74 @@ export default function AdminProductsPage() {
   // New product form state
   const [newName, setNewName] = useState("");
   const [newPack, setNewPack] = useState("Pack of 12");
+  const [newPiecesPerPack, setNewPiecesPerPack] = useState("12");
   const [newCategory, setNewCategory] = useState("Writing");
+  const [newCustomCategory, setNewCustomCategory] = useState("");
   const [newCost, setNewCost] = useState("");
   const [newPrice, setNewPrice] = useState("");
   const [newQty, setNewQty] = useState("10");
   const [uploading, setUploading] = useState(false);
   const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
+
+  // Edit modal state
+  const [editRow, setEditRow] = useState<SheetRow | null>(null);
+  const [editCustomCategory, setEditCustomCategory] = useState("");
+
+  const categoryOptions = useMemo(() => {
+    const builtIn = [
+      "Writing",
+      "Paper & books",
+      "Desk & office",
+      "Printing",
+      "School essentials",
+    ];
+    const all = new Set<string>(builtIn);
+    for (const name of dbCategories) {
+      if (name.trim()) all.add(name.trim());
+    }
+    for (const r of draftRows) {
+      if (r.category.trim()) all.add(r.category.trim());
+    }
+    return [
+      ...Array.from(all).map((cat) => ({ value: cat, label: cat })),
+      { value: "__custom__", label: "+ Custom category…" },
+    ];
+  }, [draftRows, dbCategories]);
+
+  const openEditModal = (row: SheetRow) => {
+    setEditRow({ ...row, piecesPerPack: row.piecesPerPack ?? 1 });
+    setEditCustomCategory("");
+  };
+
+  const handleSaveEditModal = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editRow) return;
+    const resolvedCategory =
+      editRow.category === "__custom__"
+        ? editCustomCategory.trim() || "General"
+        : editRow.category;
+    const cleaned: SheetRow = {
+      ...editRow,
+      category: resolvedCategory,
+      name: editRow.name.trim() || "Untitled product",
+      sku: editRow.sku.trim() || "DM-ITEM",
+      packSize: editRow.packSize.trim() || "Unit",
+      piecesPerPack: Math.max(1, Math.floor(Number(editRow.piecesPerPack) || 1)),
+      costPrice: Math.max(0, Number(editRow.costPrice) || 0),
+      sellingPrice: Math.max(0, Number(editRow.sellingPrice) || 0),
+      quantity: Math.max(0, Math.floor(Number(editRow.quantity) || 0)),
+      threshold: Math.max(0, Math.floor(Number(editRow.threshold) || 0)),
+    };
+
+    const nextRows = draftRows.map((r) => (r.id === cleaned.id ? cleaned : r));
+    persistInventory(nextRows);
+    toast({
+      title: "Inventory updated",
+      description: `${cleaned.name} saved successfully.`,
+      variant: "copper",
+    });
+    setEditRow(null);
+  };
 
   const dirtyIds = useMemo(() => {
     const dirty = new Set<string>();
@@ -365,6 +437,11 @@ export default function AdminProductsPage() {
     const cost = Math.max(0, Number(newCost) || 0);
     const price = Math.max(0, Number(newPrice) || 0);
     const qty = Math.max(0, Number(newQty) || 0);
+    const pcs = Math.max(1, Math.floor(Number(newPiecesPerPack) || 1));
+    const resolvedCategory =
+      newCategory === "__custom__"
+        ? newCustomCategory.trim() || "General"
+        : newCategory;
 
     const ok = await confirm({
       title: "Add new product?",
@@ -372,7 +449,8 @@ export default function AdminProductsPage() {
         "This item will be added to the inventory sheet and made ready for publishing on the storefront.",
       summary: [
         { label: "Product", value: newName || "Untitled item" },
-        { label: "Pack size", value: newPack },
+        { label: "Category", value: resolvedCategory },
+        { label: "Pack size", value: `${newPack} (${pcs} pcs/pack)` },
         { label: "Selling price", value: `₦${price.toLocaleString("en-NG")}` },
         { label: "Images attached", value: `${imagePreviewUrls.length}` },
       ],
@@ -386,7 +464,8 @@ export default function AdminProductsPage() {
       sku: `DM-NEW-${Math.floor(100 + Math.random() * 899)}`,
       name: newName,
       packSize: newPack,
-      category: newCategory,
+      piecesPerPack: pcs,
+      category: resolvedCategory,
       costPrice: cost,
       sellingPrice: price,
       quantity: qty,
@@ -396,6 +475,7 @@ export default function AdminProductsPage() {
 
     persistInventory([created, ...savedRows]);
     setNewName("");
+    setNewCustomCategory("");
     setNewCost("");
     setNewPrice("");
     setImagePreviewUrls([]);
@@ -465,10 +545,24 @@ export default function AdminProductsPage() {
         >
           Bundles
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("categories")}
+          className={cn(
+            "rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+            activeTab === "categories"
+              ? "bg-ink text-white"
+              : "border border-outline-variant bg-surface-lowest text-on-surface-variant hover:border-copper/45 hover:text-ink"
+          )}
+        >
+          Categories
+        </button>
       </div>
 
       {activeTab === "bundles" ? (
         <SeededBundlesEditor />
+      ) : activeTab === "categories" ? (
+        <CategoriesManager onCategoriesChange={setDbCategories} />
       ) : (
         <>
           {/* Search & Staged Status Bar */}
@@ -525,6 +619,7 @@ export default function AdminProductsPage() {
                 <th className="px-4 py-3">SKU</th>
                 <th className="px-3 py-3">Product name</th>
                 <th className="px-3 py-3">Pack size</th>
+                <th className="px-3 py-3 text-right">Pcs / pack</th>
                 <th className="px-3 py-3 text-right">Cost (₦)</th>
                 <th className="px-3 py-3 text-right">Price (₦)</th>
                 <th className="px-3 py-3 text-right">Margin</th>
@@ -568,6 +663,22 @@ export default function AdminProductsPage() {
                         value={row.packSize}
                         onChange={(e) => updateCell(row.id, "packSize", e.target.value)}
                         className="h-8 w-full min-w-[130px] rounded-[6px] border border-transparent bg-transparent px-2 text-graphite outline-none focus:border-copper focus:bg-white"
+                      />
+                    </td>
+                    <td className="px-3 py-2 text-right">
+                      <input
+                        type="number"
+                        min={1}
+                        value={row.piecesPerPack ?? 1}
+                        onChange={(e) =>
+                          updateCell(
+                            row.id,
+                            "piecesPerPack",
+                            Math.max(1, Math.floor(Number(e.target.value) || 1))
+                          )
+                        }
+                        title="Pieces per pack (e.g. 15, 24, 50, 90)"
+                        className="h-8 w-16 rounded-[6px] border border-transparent bg-transparent px-2 text-right font-medium text-copper tabular-nums outline-none focus:border-copper focus:bg-white"
                       />
                     </td>
                     <td className="px-3 py-2 text-right">
@@ -633,6 +744,15 @@ export default function AdminProductsPage() {
                       <div className="inline-flex items-center justify-center gap-1">
                         <button
                           type="button"
+                          onClick={() => openEditModal(row)}
+                          aria-label={`Edit ${row.name}`}
+                          title="Edit inventory item"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink transition-colors hover:bg-surface-low hover:text-copper cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => openRestockModal(row)}
                           aria-label={`Restock ${row.name}`}
                           title="Restock item"
@@ -660,6 +780,211 @@ export default function AdminProductsPage() {
       </div>
         </>
       )}
+
+      {/* Edit Inventory Item Modal */}
+      <AnimatePresence>
+        {editRow && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setEditRow(null)}
+              className="absolute inset-0 bg-deep-ink/45 backdrop-blur-[2px]"
+            />
+            <motion.form
+              onSubmit={handleSaveEditModal}
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              transition={{ duration: MOTION.duration.surface, ease: MOTION.ease.paper }}
+              className="relative z-10 w-full max-w-lg rounded-2xl border border-outline-variant bg-surface-lowest p-6 shadow-2xl space-y-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-serif text-3xl font-semibold text-ink">
+                    Edit <span className="italic font-normal text-copper">inventory</span>
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate">
+                    {editRow.sku} · Changes save immediately to your sheet
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditRow(null)}
+                  aria-label="Close edit modal"
+                  className="rounded-lg p-1.5 text-slate hover:bg-surface-low hover:text-ink cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-graphite">
+                    Product name
+                  </label>
+                  <input
+                    required
+                    value={editRow.name}
+                    onChange={(e) => setEditRow({ ...editRow, name: e.target.value })}
+                    className="mt-1 h-10 w-full rounded-[10px] border border-outline-variant px-3 text-sm outline-none focus:border-ink"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-graphite">
+                    SKU
+                  </label>
+                  <input
+                    required
+                    value={editRow.sku}
+                    onChange={(e) => setEditRow({ ...editRow, sku: e.target.value })}
+                    className="mt-1 h-10 w-full rounded-[10px] border border-outline-variant px-3 text-sm outline-none focus:border-ink"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-graphite">
+                    Category
+                  </label>
+                  <Select
+                    value={editRow.category}
+                    onChange={(val) => setEditRow({ ...editRow, category: val })}
+                    className="mt-1"
+                    options={categoryOptions}
+                  />
+                  {editRow.category === "__custom__" && (
+                    <input
+                      required
+                      value={editCustomCategory}
+                      onChange={(e) => setEditCustomCategory(e.target.value)}
+                      placeholder="e.g. Art & craft, Lab supplies"
+                      className="mt-2 h-10 w-full rounded-[10px] border border-outline-variant px-3 text-sm outline-none focus:border-ink"
+                    />
+                  )}
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-graphite">
+                    Pack size label
+                  </label>
+                  <input
+                    required
+                    value={editRow.packSize}
+                    onChange={(e) => setEditRow({ ...editRow, packSize: e.target.value })}
+                    className="mt-1 h-10 w-full rounded-[10px] border border-outline-variant px-3 text-sm outline-none focus:border-ink"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-graphite">
+                    Pieces per pack
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min={1}
+                    value={editRow.piecesPerPack}
+                    onChange={(e) =>
+                      setEditRow({
+                        ...editRow,
+                        piecesPerPack: Math.max(1, Math.floor(Number(e.target.value) || 1)),
+                      })
+                    }
+                    className="mt-1 h-10 w-full rounded-[10px] border border-outline-variant px-3 text-sm tabular-nums outline-none focus:border-ink"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-graphite">
+                    Cost price (₦)
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min={0}
+                    value={editRow.costPrice}
+                    onChange={(e) =>
+                      setEditRow({ ...editRow, costPrice: Number(e.target.value) || 0 })
+                    }
+                    className="mt-1 h-10 w-full rounded-[10px] border border-outline-variant px-3 text-sm tabular-nums outline-none focus:border-ink"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-graphite">
+                    Selling price (₦)
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min={0}
+                    value={editRow.sellingPrice}
+                    onChange={(e) =>
+                      setEditRow({ ...editRow, sellingPrice: Number(e.target.value) || 0 })
+                    }
+                    className="mt-1 h-10 w-full rounded-[10px] border border-outline-variant px-3 text-sm tabular-nums outline-none focus:border-ink"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-graphite">
+                    Stock quantity
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min={0}
+                    value={editRow.quantity}
+                    onChange={(e) =>
+                      setEditRow({ ...editRow, quantity: Number(e.target.value) || 0 })
+                    }
+                    className="mt-1 h-10 w-full rounded-[10px] border border-outline-variant px-3 text-sm tabular-nums outline-none focus:border-ink"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-graphite">
+                    Low-stock threshold
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min={0}
+                    value={editRow.threshold}
+                    onChange={(e) =>
+                      setEditRow({ ...editRow, threshold: Number(e.target.value) || 0 })
+                    }
+                    className="mt-1 h-10 w-full rounded-[10px] border border-outline-variant px-3 text-sm tabular-nums outline-none focus:border-ink"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center justify-between rounded-xl border border-outline-variant bg-surface-low/50 px-3.5 py-2.5 text-xs cursor-pointer">
+                <span className="font-semibold text-ink">Published on storefront</span>
+                <input
+                  type="checkbox"
+                  checked={editRow.published}
+                  onChange={(e) =>
+                    setEditRow({ ...editRow, published: e.target.checked })
+                  }
+                  className="h-4 w-4 accent-ink cursor-pointer"
+                />
+              </label>
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditRow(null)}
+                  className="inline-flex h-10 items-center rounded-[10px] border border-outline-variant px-4 text-xs font-semibold text-ink hover:bg-surface-low cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-ink px-5 text-xs font-semibold text-white hover:bg-deep-ink cursor-pointer"
+                >
+                  <Save className="h-3.5 w-3.5 text-light-copper" />
+                  Save changes
+                </button>
+              </div>
+            </motion.form>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Restock Modal */}
       <AnimatePresence>
@@ -823,16 +1148,31 @@ export default function AdminProductsPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-graphite">
-                    Pack size
+                    Pack size label
                   </label>
                   <input
                     required
                     value={newPack}
                     onChange={(e) => setNewPack(e.target.value)}
+                    placeholder="e.g. Pack of 24"
                     className="mt-1 h-10 w-full rounded-[10px] border border-outline-variant px-3 text-sm outline-none focus:border-ink"
                   />
                 </div>
                 <div>
+                  <label className="block text-xs font-semibold text-graphite">
+                    Pieces per pack
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min={1}
+                    value={newPiecesPerPack}
+                    onChange={(e) => setNewPiecesPerPack(e.target.value)}
+                    placeholder="e.g. 15, 24, 50, 90"
+                    className="mt-1 h-10 w-full rounded-[10px] border border-outline-variant px-3 text-sm tabular-nums outline-none focus:border-ink"
+                  />
+                </div>
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-graphite">
                     Category
                   </label>
@@ -840,14 +1180,17 @@ export default function AdminProductsPage() {
                     value={newCategory}
                     onChange={setNewCategory}
                     className="mt-1"
-                    options={[
-                      { value: "Writing", label: "Writing" },
-                      { value: "Paper & books", label: "Paper & books" },
-                      { value: "Desk & office", label: "Desk & office" },
-                      { value: "Printing", label: "Printing" },
-                      { value: "School essentials", label: "School essentials" },
-                    ]}
+                    options={categoryOptions}
                   />
+                  {newCategory === "__custom__" && (
+                    <input
+                      required
+                      value={newCustomCategory}
+                      onChange={(e) => setNewCustomCategory(e.target.value)}
+                      placeholder="e.g. Art & craft, Lab supplies"
+                      className="mt-2 h-10 w-full rounded-[10px] border border-outline-variant px-3 text-sm outline-none focus:border-ink"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-graphite">

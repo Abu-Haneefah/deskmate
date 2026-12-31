@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -12,6 +13,7 @@ import {
   PlusCircle,
   ReceiptText,
   Settings,
+  ShoppingBag,
   Sparkles,
   TrendingUp,
   Users,
@@ -38,9 +40,10 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
   { href: "/admin/revenue", label: "Revenue", icon: TrendingUp },
   { href: "/admin/insights", label: "AI insights", icon: Sparkles },
-  { href: "/admin/products", label: "Products & stock", icon: Package, badge: 4 },
+  { href: "/admin/products", label: "Products & stock", icon: Package },
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/sales", label: "Record sale", icon: PlusCircle },
+  { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/admin/invoices", label: "Invoices", icon: FileText },
   { href: "/admin/receipts", label: "Receipts", icon: ReceiptText },
   { href: "/admin/expenses", label: "Expenses", icon: Wallet },
@@ -62,6 +65,42 @@ export function AdminSidebar({
   const { confirm } = useConfirm();
   const { profile } = useAdminProfile();
   const initials = profile.fullName.trim().charAt(0).toUpperCase() || "D";
+  const [openOrdersCount, setOpenOrdersCount] = useState(0);
+  const [lowStockCount, setLowStockCount] = useState(0);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      const supabase = createSupabaseBrowserClient();
+      void Promise.all([
+        supabase
+          .from("customer_orders")
+          .select("id", { count: "exact", head: true })
+          .not("status", "in", "(delivered,cancelled)"),
+        supabase
+          .from("product_variants")
+          .select("stock_quantity, low_stock_threshold, is_active"),
+      ]).then(([ordersRes, variantsRes]) => {
+        if (!active) return;
+        if (typeof ordersRes.count === "number") {
+          setOpenOrdersCount(ordersRes.count);
+        }
+        if (variantsRes.data) {
+          const low = variantsRes.data.filter(
+            (v) =>
+              v.is_active &&
+              Number(v.stock_quantity) <= Number(v.low_stock_threshold ?? 5)
+          ).length;
+          setLowStockCount(low);
+        }
+      });
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [pathname]);
 
   const handleLogout = async () => {
     const ok = await confirm({
@@ -150,9 +189,17 @@ export function AdminSidebar({
                   <span>{item.label}</span>
                 </span>
 
-                {item.badge !== undefined && (
+                {(item.href === "/admin/orders"
+                  ? openOrdersCount > 0
+                  : item.href === "/admin/products"
+                    ? lowStockCount > 0
+                    : item.badge !== undefined) && (
                   <span className="relative z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-copper px-1.5 text-[11px] font-semibold text-white tabular-nums">
-                    {item.badge}
+                    {item.href === "/admin/orders"
+                      ? openOrdersCount
+                      : item.href === "/admin/products"
+                        ? lowStockCount
+                        : item.badge}
                   </span>
                 )}
               </Link>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft,
   Check,
@@ -77,34 +78,59 @@ export function ProductDetailClient({ product }: { product: CatalogProduct }) {
       </Link>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-12">
-        {/* Left: Editorial Product Plate */}
+        {/* Left: Product Photo / Editorial Plate */}
         <div className="lg:col-span-6 space-y-4">
-          <div
-            className={`flex min-h-[340px] flex-col justify-between rounded-2xl border border-outline-variant bg-gradient-to-br ${product.accentTone} p-8 sm:min-h-[420px]`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold tracking-[0.08em] text-ink/60 tabular-nums">
-                {selectedOption.sku}
-              </span>
-              <Badge variant={isLowStock ? "copper" : "success"}>
-                {isLowStock
-                  ? `Low stock (${selectedOption.stockQuantity} left)`
-                  : `In stock (${selectedOption.stockQuantity} available)`}
-              </Badge>
+          {product.image ? (
+            <div className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-lowest p-2.5 shadow-[0_18px_45px_-28px_rgba(23,21,59,0.22)]">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-surface-low">
+                <Image
+                  src={product.image}
+                  alt={product.name}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
+                />
+                <div className="absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
+                  <span className="rounded-full border border-white/40 bg-deep-ink/75 px-3 py-1 text-[11px] font-semibold tracking-[0.06em] text-ivory backdrop-blur-sm tabular-nums">
+                    {selectedOption.sku}
+                  </span>
+                  <Badge variant={isLowStock ? "copper" : "success"}>
+                    {isLowStock
+                      ? `Low stock (${selectedOption.stockQuantity} left)`
+                      : `In stock (${selectedOption.stockQuantity} available)`}
+                  </Badge>
+                </div>
+              </div>
             </div>
+          ) : (
+            <div
+              className={`flex min-h-[340px] flex-col justify-between rounded-2xl border border-outline-variant bg-gradient-to-br ${product.accentTone} p-8 sm:min-h-[420px]`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold tracking-[0.08em] text-ink/60 tabular-nums">
+                  {selectedOption.sku}
+                </span>
+                <Badge variant={isLowStock ? "copper" : "success"}>
+                  {isLowStock
+                    ? `Low stock (${selectedOption.stockQuantity} left)`
+                    : `In stock (${selectedOption.stockQuantity} available)`}
+                </Badge>
+              </div>
 
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-copper">
-                {product.categoryName}
-              </p>
-              <p className="font-serif text-5xl font-semibold text-ink sm:text-6xl">
-                {product.brand}
-              </p>
-              <p className="text-sm font-medium text-ink/65">
-                {selectedOption.label}
-              </p>
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-copper">
+                  {product.categoryName}
+                </p>
+                <p className="font-serif text-5xl font-semibold text-ink sm:text-6xl">
+                  {product.brand}
+                </p>
+                <p className="text-sm font-medium text-ink/65">
+                  {selectedOption.label}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Specifications */}
           <div className="rounded-2xl border border-outline-variant bg-surface-lowest p-6">

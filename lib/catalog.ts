@@ -23,6 +23,7 @@ export interface CatalogProduct {
   description: string;
   badge?: string;
   accentTone: string;
+  image?: string;
   isFeatured: boolean;
   specs: Array<{ label: string; value: string }>;
   options: ProductOption[];
@@ -87,6 +88,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
       "Premium 80gsm bright white A4 paper designed for crisp double-sided laser printing, photocopying, and official school/office documentation. High smoothness reduces toner usage and prevents paper jams.",
     badge: "Bestseller",
     accentTone: "from-[#EDE6D8] to-[#F7F3EA]",
+    image: "/images/prod-a4-paper.jpg",
     isFeatured: true,
     specs: [
       { label: "Weight", value: "80 gsm" },
@@ -131,6 +133,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
       "Reliable everyday ballpoint pens with a clear hexagonal barrel and precision tungsten-carbide ball tip. Trusted across Nigerian classrooms, exam halls, and executive offices.",
     badge: "School staple",
     accentTone: "from-[#E6E4EE] to-[#F3F2F8]",
+    image: "/images/prod-bic-pens.jpg",
     isFeatured: true,
     specs: [
       { label: "Tip size", value: "1.0 mm Medium" },
@@ -210,6 +213,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     description:
       "Cleanly ruled 40-leaf exercise books crafted with smooth cream-white paper that resists ink bleed-through. Built to hold up across an entire school term.",
     accentTone: "from-[#ECE7DD] to-[#F8F5EE]",
+    image: "/images/prod-exercise-books.jpg",
     isFeatured: true,
     specs: [
       { label: "Leaves", value: "40 leaves (80 pages)" },
@@ -277,6 +281,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     description:
       "Precision steel desktop stapler capable of binding up to 40 sheets effortlessly. Includes a non-slip rubber base and one starter box of 24/6 staples.",
     accentTone: "from-[#EFE8DF] to-[#FAF6EE]",
+    image: "/images/prod-stapler.jpg",
     isFeatured: true,
     specs: [
       { label: "Capacity", value: "Up to 40 sheets" },
@@ -305,6 +310,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     description:
       "Extra-capacity 60-leaf ruled exercise books with stitched binding to keep pages flat and secure all semester.",
     accentTone: "from-[#E8E4DC] to-[#F5F2EB]",
+    image: "/images/prod-exercise-books.jpg",
     isFeatured: false,
     specs: [
       { label: "Leaves", value: "60 leaves (120 pages)" },

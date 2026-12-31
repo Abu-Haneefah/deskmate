@@ -61,10 +61,49 @@ async function ReceiptContent({ params }: { params: Promise<{ token: string }> }
           business?: { footer_note?: string };
         };
 
+        let items = Array.isArray(d.items)
+          ? d.items.map((i) => ({
+              name: i.product_name,
+              packSize: i.variant_label,
+              quantity: i.quantity,
+              unitPrice: Number(i.unit_price),
+            }))
+          : [];
+        let customerLocation = "Lagos, Nigeria";
+
+        // Fall back to linked order/invoice items when auto-issued from order/invoice
+        if (items.length === 0) {
+          const [{ data: ord }, { data: inv }] = await Promise.all([
+            supabase
+              .from("customer_orders")
+              .select("items, delivery_location")
+              .eq("receipt_token", token)
+              .maybeSingle(),
+            supabase
+              .from("invoices")
+              .select("items, customer_address")
+              .eq("receipt_token", token)
+              .maybeSingle(),
+          ]);
+
+          const src = ord?.items?.length ? ord : inv;
+          if (src && Array.isArray(src.items)) {
+            items = src.items.map((i: { name: string; unit?: string; quantity: number; unitPrice: number }) => ({
+              name: i.name,
+              packSize: i.unit || "Unit",
+              quantity: Number(i.quantity) || 1,
+              unitPrice: Number(i.unitPrice) || 0,
+            }));
+          }
+          customerLocation =
+            ord?.delivery_location || inv?.customer_address || customerLocation;
+        }
+
         receipt = {
           receiptNumber: d.receipt_number,
           verificationToken: token,
           customerName: d.customer_name,
+          customerLocation,
           issuedDate: new Date(d.sold_at).toLocaleString("en-NG"),
           status:
             d.status === "void"
@@ -76,12 +115,7 @@ async function ReceiptContent({ params }: { params: Promise<{ token: string }> }
           discount: Number(d.discount_amount),
           totalAmount: Number(d.total_amount),
           amountPaid: Number(d.amount_paid),
-          items: d.items.map((i) => ({
-            name: i.product_name,
-            packSize: i.variant_label,
-            quantity: i.quantity,
-            unitPrice: Number(i.unit_price),
-          })),
+          items,
           footerNote: d.business?.footer_note,
         };
       }
@@ -110,7 +144,7 @@ export default function PublicReceiptPage({
 }) {
   return (
     <div className="min-h-screen paper-surface px-4 py-10 sm:px-6 sm:py-14">
-      <div className="mx-auto max-w-2xl space-y-5">
+      <div className="mx-auto max-w-3xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link
             href="/"

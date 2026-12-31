@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "motion/react";
 import { ArrowRight, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { StorefrontHeader } from "@/components/storefront/StorefrontHeader";
@@ -216,36 +217,62 @@ export default function ShopPage() {
                 return (
                   <motion.article
                     key={product.id}
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{
-                      duration: MOTION.duration.surface,
-                      delay: idx * 0.04,
+                      duration: 0.25,
+                      delay: Math.min(idx, 5) * 0.02,
                       ease: MOTION.ease.paper,
                     }}
                     className="group flex flex-col overflow-hidden rounded-2xl border border-outline-variant bg-surface-lowest transition-all duration-200 hover:-translate-y-1 hover:border-copper/45 hover:shadow-[0_14px_34px_-18px_rgba(28,26,74,0.16)]"
                   >
                     <Link
                       href={`/products/${product.slug}`}
-                      className={`flex h-32 flex-col justify-between bg-gradient-to-br ${product.accentTone} p-3 sm:h-44 sm:p-5`}
+                      className={cn(
+                        "relative flex h-32 flex-col justify-between overflow-hidden bg-gradient-to-br sm:h-44",
+                        product.accentTone,
+                        !product.image && "p-3 sm:p-5"
+                      )}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="hidden text-[11px] font-semibold tracking-[0.06em] text-ink/55 tabular-nums sm:inline">
-                          {defaultOpt?.sku}
-                        </span>
-                        <Badge variant={isLow ? "copper" : "success"}>
-                          {isLow ? "Low stock" : "In stock"}
-                        </Badge>
-                      </div>
-                      <div className="flex items-end justify-between gap-1">
-                        <span className="font-serif text-xl font-semibold text-ink/85 sm:text-3xl">
-                          {product.brand}
-                        </span>
-                        <span className="hidden rounded-full border border-ink/10 bg-white/75 px-2.5 py-0.5 text-[11px] font-semibold text-ink sm:inline">
-                          {product.options.length}{" "}
-                          {product.options.length === 1 ? "option" : "options"}
-                        </span>
-                      </div>
+                      {product.image ? (
+                        <>
+                          <Image
+                            src={product.image}
+                            alt={product.name}
+                            fill
+                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 33vw"
+                            className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                          />
+                          <div className="relative z-10 flex items-center justify-between gap-1 p-2.5 sm:p-3.5">
+                            <span className="hidden rounded-full bg-deep-ink/70 px-2.5 py-0.5 text-[10px] font-semibold tracking-[0.06em] text-ivory backdrop-blur-sm tabular-nums sm:inline">
+                              {defaultOpt?.sku}
+                            </span>
+                            <Badge variant={isLow ? "copper" : "success"}>
+                              {isLow ? "Low stock" : "In stock"}
+                            </Badge>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="hidden text-[11px] font-semibold tracking-[0.06em] text-ink/55 tabular-nums sm:inline">
+                              {defaultOpt?.sku}
+                            </span>
+                            <Badge variant={isLow ? "copper" : "success"}>
+                              {isLow ? "Low stock" : "In stock"}
+                            </Badge>
+                          </div>
+                          <div className="flex items-end justify-between gap-1">
+                            <span className="font-serif text-xl font-semibold text-ink/85 sm:text-3xl">
+                              {product.brand}
+                            </span>
+                            <span className="hidden rounded-full border border-ink/10 bg-white/75 px-2.5 py-0.5 text-[11px] font-semibold text-ink sm:inline">
+                              {product.options.length}{" "}
+                              {product.options.length === 1 ? "option" : "options"}
+                            </span>
+                          </div>
+                        </>
+                      )}
                     </Link>
 
                     <div className="flex flex-1 flex-col justify-between p-3 sm:p-5">

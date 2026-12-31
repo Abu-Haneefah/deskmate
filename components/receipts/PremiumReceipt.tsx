@@ -68,11 +68,11 @@ export function PremiumReceipt({
   useEffect(() => {
     let active = true;
     QRCode.toDataURL(verificationUrl, {
-      width: 180,
+      width: 220,
       margin: 1,
       color: {
         dark: "#17153B",
-        light: "#FAF6EE",
+        light: "#FFFFFF",
       },
     })
       .then((url) => {
@@ -93,7 +93,7 @@ export function PremiumReceipt({
       const dataUrl = await toPng(receiptRef.current, {
         cacheBust: true,
         pixelRatio: 2,
-        backgroundColor: "#FFFFFF",
+        backgroundColor: "#FAF6EE",
       });
       const link = document.createElement("a");
       link.download = `${receipt.receiptNumber}.png`;
@@ -146,14 +146,35 @@ export function PremiumReceipt({
 
   return (
     <div className="space-y-4">
-      {/* Printable Receipt Card */}
+      {/* A4 Portrait Printable Receipt Sheet */}
       <div
         ref={receiptRef}
         className={cn(
-          "relative overflow-hidden rounded-2xl border border-outline-variant bg-surface-lowest shadow-[0_18px_46px_-24px_rgba(23,21,59,0.22)]",
-          compact ? "text-xs" : "text-sm"
+          "relative mx-auto flex flex-col overflow-hidden rounded-2xl border border-outline-variant bg-surface-lowest shadow-[0_18px_46px_-24px_rgba(23,21,59,0.22)] print:max-w-none print:rounded-none print:border-0 print:shadow-none",
+          compact
+            ? "min-h-[620px] p-6 sm:p-9 text-xs"
+            : "min-h-[820px] w-full max-w-[720px] p-8 sm:p-12 text-sm"
         )}
       >
+        {/* Top subtle copper hairline accent */}
+        <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-ink via-copper to-ink" />
+
+        {/* Subtle Luxury Background Watermark */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center select-none overflow-hidden"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/Deskmate_Icon.svg"
+            alt=""
+            className="h-64 w-64 opacity-[0.04] -rotate-6"
+          />
+          <span className="-mt-6 font-serif text-6xl font-semibold tracking-[0.28em] text-ink/[0.035] uppercase -rotate-6">
+            Deskmate
+          </span>
+        </div>
+
         {/* VOID Watermark Stamp */}
         {isVoid && (
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
@@ -163,195 +184,191 @@ export function PremiumReceipt({
           </div>
         )}
 
-        {/* Deep Ink Editorial Header */}
-        <div className="bg-deep-ink px-6 py-6 text-ivory sm:px-8">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1.5">
-              <DeskmateLogo variant="light" size={compact ? "sm" : "md"} />
-              <p className="text-[11px] text-ivory/65">
-                {BRAND.legalName} · {BRAND.location} · {BRAND.whatsappDisplay}
+        {/* Header: Brand left, Receipt # right */}
+        <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-2">
+            <DeskmateLogo size={compact ? "sm" : "md"} />
+            <div className="space-y-0.5 text-xs text-slate">
+              <p>
+                {BRAND.legalName} · {BRAND.location}
               </p>
+              <p>WhatsApp: {BRAND.whatsappDisplay}</p>
             </div>
+          </div>
 
-            <div className="text-left sm:text-right">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-light-copper">
-                Official Supply Receipt
-              </p>
-              <p className="mt-1 font-serif text-2xl font-semibold tracking-tight text-ivory tabular-nums">
-                {receipt.receiptNumber}
-              </p>
+          <div className="text-left sm:text-right space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate">
+              Receipt
+            </p>
+            <p className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-ink tabular-nums">
+              {receipt.receiptNumber}
+            </p>
+            <p className="text-xs text-slate tabular-nums">{receipt.issuedDate}</p>
+            <div className="pt-1">
               <span
                 className={cn(
-                  "mt-1.5 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em]",
+                  "inline-flex items-center rounded-full border px-3 py-0.5 text-[11px] font-semibold",
                   isVoid
-                    ? "border-error/50 bg-error/20 text-error-container"
+                    ? "border-error/40 bg-error-container text-error"
                     : isPaid
-                    ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
-                    : "border-light-copper/45 bg-copper/20 text-light-copper"
+                      ? "border-emerald-600/25 bg-emerald-50 text-emerald-700"
+                      : "border-copper/35 bg-copper-tint text-on-copper-tint"
                 )}
               >
-                {receipt.status}
+                {isVoid ? "VOID" : isPaid ? "Paid in full" : "Balance due"}
               </span>
             </div>
           </div>
         </div>
 
-        {/* Copper Accent Hairline */}
-        <div className="h-[2px] w-full bg-gradient-to-r from-copper via-light-copper to-copper" />
+        {/* Dashed Divider */}
+        <div className="relative z-10 my-7 border-t border-dashed border-outline-variant" />
 
-        {/* Receipt Metadata */}
-        <div className="relative space-y-6 px-6 py-6 sm:px-8 overflow-hidden">
-          {/* Subtle Luxury Background Watermark */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center select-none overflow-hidden"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/Deskmate_Icon.svg"
-              alt=""
-              className="h-56 w-56 opacity-[0.045] -rotate-6"
-            />
-            <span className="-mt-6 font-serif text-5xl font-semibold tracking-[0.28em] text-ink/[0.04] uppercase -rotate-6 sm:text-6xl">
-              Deskmate
+        {/* Customer & Payment Method */}
+        <div className="relative z-10 grid gap-4 sm:grid-cols-2">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate">
+              Customer
+            </p>
+            <p className="mt-1 text-base font-semibold text-ink">
+              {receipt.customerName}
+            </p>
+            {receipt.customerLocation && (
+              <p className="text-xs text-slate">{receipt.customerLocation}</p>
+            )}
+          </div>
+          <div className="sm:text-right">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate">
+              Payment method
+            </p>
+            <p className="mt-1 text-base font-semibold text-ink">
+              {receipt.paymentMethod ?? "Bank transfer"}
+            </p>
+          </div>
+        </div>
+
+        {/* Clean A4 Line-Items Table */}
+        <div className="relative z-10 mt-8 overflow-x-auto">
+          <table className="w-full border-collapse text-left text-xs sm:text-sm">
+            <thead>
+              <tr className="border-b border-outline-variant text-[10px] font-semibold uppercase tracking-[0.1em] text-slate">
+                <th className="py-2.5 pr-4">Item</th>
+                <th className="py-2.5 px-3 text-center">Qty</th>
+                <th className="py-2.5 px-3 text-right">Unit</th>
+                <th className="py-2.5 pl-3 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/60">
+              {receipt.items.map((item, idx) => (
+                <tr key={`${item.name}-${idx}`}>
+                  <td className="py-4 pr-4">
+                    <p className="font-semibold text-ink">{item.name}</p>
+                    {item.packSize && (
+                      <p className="mt-0.5 text-[11px] text-slate">
+                        {item.packSize}
+                      </p>
+                    )}
+                  </td>
+                  <td className="py-4 px-3 text-center font-medium text-graphite tabular-nums">
+                    {item.quantity}
+                  </td>
+                  <td className="py-4 px-3 text-right text-slate tabular-nums">
+                    {formatNaira(item.unitPrice)}
+                  </td>
+                  <td className="py-4 pl-3 text-right font-semibold text-ink tabular-nums">
+                    {formatNaira(item.unitPrice * item.quantity)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Totals Section */}
+        <div className="relative z-10 mt-2 space-y-2.5 border-t border-dashed border-outline-variant pt-5 text-xs sm:text-sm">
+          <div className="flex items-center justify-between text-slate">
+            <span>Subtotal</span>
+            <span className="tabular-nums">{formatNaira(receipt.subtotal)}</span>
+          </div>
+          {Boolean(receipt.discount) && (
+            <div className="flex items-center justify-between text-emerald-700">
+              <span>Discount</span>
+              <span className="tabular-nums">
+                -{formatNaira(receipt.discount ?? 0)}
+              </span>
+            </div>
+          )}
+          <div className="flex items-center justify-between border-t border-outline-variant/80 pt-3 text-lg sm:text-xl font-bold text-ink">
+            <span>Total</span>
+            <span className="font-serif text-2xl sm:text-3xl font-semibold tabular-nums">
+              {formatNaira(receipt.totalAmount)}
             </span>
           </div>
-
-          <div className="relative z-10 grid gap-4 sm:grid-cols-2">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate">
-                Billed to
-              </p>
-              <p className="mt-1 text-sm font-semibold text-ink">
-                {receipt.customerName}
-              </p>
-              {receipt.customerLocation && (
-                <p className="text-xs text-slate">{receipt.customerLocation}</p>
+          <div className="flex items-center justify-between text-xs sm:text-sm text-copper">
+            <span className="font-medium">Amount paid</span>
+            <span className="font-semibold tabular-nums">
+              {formatNaira(receipt.amountPaid)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-xs sm:text-sm">
+            <span className="font-semibold text-ink">Balance</span>
+            <span
+              className={cn(
+                "font-semibold tabular-nums",
+                balanceDue > 0 ? "text-copper" : "text-ink"
               )}
-            </div>
-            <div className="sm:text-right">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate">
-                Issued &amp; payment
-              </p>
-              <p className="mt-1 text-xs font-semibold text-ink tabular-nums">
-                {receipt.issuedDate}
-              </p>
-              <p className="text-xs text-slate">
-                {receipt.paymentMethod ?? "Bank transfer"}
-              </p>
-            </div>
+            >
+              {balanceDue > 0
+                ? formatNaira(balanceDue)
+                : "₦0 (Paid in full)"}
+            </span>
+          </div>
+        </div>
+
+        {/* Footer anchored to bottom of A4 sheet: Thank-you left, QR right */}
+        <div className="relative z-10 mt-auto pt-12 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between border-t border-outline-variant/60">
+          <div className="max-w-sm space-y-1.5">
+            <p className="font-serif text-xl font-medium italic text-copper">
+              Thank you for choosing Deskmate.
+            </p>
+            <p className="text-xs font-semibold text-ink">
+              {receipt.footerNote ?? "Goods received in good condition."}
+            </p>
+            <p className="text-[11px] leading-relaxed text-slate">
+              Items in original, unopened condition may be exchanged within 7 days
+              with this verified receipt.
+            </p>
+            <p className="inline-flex items-center gap-1 pt-1 text-[10px] font-mono text-slate">
+              <ShieldCheck className="h-3.5 w-3.5 text-copper" />
+              Verify ID: {receipt.verificationToken.slice(0, 18)}…
+            </p>
           </div>
 
-          {/* Line Items */}
-          <div className="relative z-10 overflow-x-auto rounded-xl border border-outline-variant/80 bg-surface-lowest/75">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-outline-variant/80 bg-surface-low/80 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate">
-                  <th className="px-4 py-2.5">Item</th>
-                  <th className="px-3 py-2.5 text-center">Qty</th>
-                  <th className="px-3 py-2.5 text-right">Unit</th>
-                  <th className="px-4 py-2.5 text-right">Amount</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant/50">
-                {receipt.items.map((item, idx) => (
-                  <tr key={`${item.name}-${idx}`}>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-ink">{item.name}</p>
-                      <p className="text-[11px] text-slate">{item.packSize}</p>
-                    </td>
-                    <td className="px-3 py-3 text-center font-medium text-graphite tabular-nums">
-                      {item.quantity}
-                    </td>
-                    <td className="px-3 py-3 text-right text-slate tabular-nums">
-                      {formatNaira(item.unitPrice)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold text-ink tabular-nums">
-                      {formatNaira(item.unitPrice * item.quantity)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Totals + Verification QR Block */}
-          <div className="relative z-10 grid items-center gap-6 border-t border-outline-variant/70 pt-5 sm:grid-cols-12">
-            {/* QR Code Verification */}
-            <div className="flex items-center gap-3.5 rounded-xl border border-outline-variant/80 bg-ivory/80 p-3 sm:col-span-6">
-              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-outline-variant bg-ivory p-1">
-                {qrDataUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={qrDataUrl}
-                    alt={`QR verification code for ${receipt.receiptNumber}`}
-                    className="h-full w-full object-contain"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[9px] text-slate">
-                    QR…
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0 space-y-1">
-                <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink">
-                  <ShieldCheck className="h-3.5 w-3.5 text-copper" />
-                  Verified receipt
-                </p>
-                <p className="text-[10px] leading-snug text-slate">
-                  Scan QR code to verify authenticity directly on Deskmate.
-                </p>
-                <p className="truncate font-mono text-[9px] text-copper">
-                  ID: {receipt.verificationToken.slice(0, 13)}…
-                </p>
-              </div>
-            </div>
-
-            {/* Totals */}
-            <div className="space-y-1.5 text-xs sm:col-span-6">
-              <div className="flex justify-between text-slate">
-                <span>Subtotal</span>
-                <span className="tabular-nums">{formatNaira(receipt.subtotal)}</span>
-              </div>
-              {Boolean(receipt.discount) && (
-                <div className="flex justify-between text-success">
-                  <span>Discount</span>
-                  <span className="tabular-nums">
-                    -{formatNaira(receipt.discount ?? 0)}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between border-t border-outline-variant/70 pt-2 text-base font-semibold text-ink">
-                <span>Total</span>
-                <span className="tabular-nums">
-                  {formatNaira(receipt.totalAmount)}
-                </span>
-              </div>
-              <div className="flex justify-between text-[11px] text-slate">
-                <span>Amount paid</span>
-                <span className="font-semibold text-ink tabular-nums">
-                  {formatNaira(receipt.amountPaid)}
-                </span>
-              </div>
-              {balanceDue > 0 && (
-                <div className="flex justify-between text-[11px] font-semibold text-copper">
-                  <span>Balance due</span>
-                  <span className="tabular-nums">{formatNaira(balanceDue)}</span>
+          <div className="flex flex-col items-start sm:items-center gap-1.5">
+            <div className="h-28 w-28 overflow-hidden rounded-2xl border border-outline-variant bg-white p-2 shadow-sm">
+              {qrDataUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={qrDataUrl}
+                  alt={`QR verification code for ${receipt.receiptNumber}`}
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-[10px] text-slate">
+                  QR…
                 </div>
               )}
             </div>
+            <span className="text-[10px] font-medium text-slate">
+              Scan to verify receipt
+            </span>
           </div>
-
-          <p className="border-t border-outline-variant/60 pt-4 text-center text-[11px] text-slate">
-            {receipt.footerNote ??
-              "Thank you for choosing Deskmate. Goods received in good condition."}
-          </p>
         </div>
       </div>
 
       {/* Multi-Format Download & Share Actions */}
       {showActions && (
-        <div className="print:hidden space-y-2.5">
+        <div className="print:hidden space-y-2.5 mx-auto w-full max-w-[720px]">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <button
               type="button"

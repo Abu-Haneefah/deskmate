@@ -30,13 +30,12 @@ export function StorefrontHeader() {
   const [session, setSession] = useState<SignedInSession | null>(null);
 
   useEffect(() => {
+    if (!isSupabaseConfigured()) return;
     let active = true;
+    const supabase = createSupabaseBrowserClient();
 
     async function loadSession() {
-      if (!isSupabaseConfigured()) return;
-
       try {
-        const supabase = createSupabaseBrowserClient();
         const {
           data: { user },
         } = await supabase.auth.getUser();
@@ -73,11 +72,15 @@ export function StorefrontHeader() {
     }
 
     void loadSession();
+    const { data: subscription } = supabase.auth.onAuthStateChange(() => {
+      void loadSession();
+    });
 
     return () => {
       active = false;
+      subscription.subscription.unsubscribe();
     };
-  }, [pathname]);
+  }, []);
 
   return (
     <header className="sticky top-0 z-40 border-b border-outline-variant/60 bg-ivory/95 backdrop-blur-md">
@@ -156,12 +159,20 @@ export function StorefrontHeader() {
               </span>
             </Link>
           ) : (
-            <Link
-              href="/register"
-              className="inline-flex h-9 items-center justify-center rounded-[10px] bg-ink px-4 text-[13px] font-semibold text-white transition-colors hover:bg-deep-ink whitespace-nowrap"
-            >
-              Get started
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                className="hidden h-9 items-center justify-center rounded-[10px] border border-outline-variant/80 bg-surface-lowest px-3.5 text-[13px] font-semibold text-ink transition-colors hover:border-copper/45 hover:bg-surface-low whitespace-nowrap sm:inline-flex"
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex h-9 items-center justify-center rounded-[10px] bg-ink px-4 text-[13px] font-semibold text-white transition-colors hover:bg-deep-ink whitespace-nowrap"
+              >
+                Get started
+              </Link>
+            </div>
           )}
         </div>
       </div>

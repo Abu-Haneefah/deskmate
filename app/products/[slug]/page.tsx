@@ -24,6 +24,7 @@ export async function generateMetadata({
     openGraph: {
       title: `${product.name} · Deskmate`,
       description: product.shortDescription,
+      ...(product.image ? { images: [{ url: product.image, alt: product.name }] } : {}),
     },
   };
 }
@@ -43,6 +44,7 @@ export default async function ProductDetailPage({
     "@type": "Product",
     name: product.name,
     description: product.description,
+    ...(product.image ? { image: product.image } : {}),
     brand: { "@type": "Brand", name: product.brand },
     sku: defaultOption?.sku,
     offers: {

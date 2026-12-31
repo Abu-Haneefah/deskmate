@@ -9,7 +9,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { ADMIN_CASH_DATA } from "@/lib/demo-data";
 import { formatNaira } from "@/lib/format";
 
 export interface RevenueChartPoint {
@@ -22,14 +21,22 @@ interface RevenueChartProps {
   data?: RevenueChartPoint[];
 }
 
-export function RevenueChart({ data }: RevenueChartProps) {
-  const chartData = data && data.length > 0 ? data : ADMIN_CASH_DATA;
+export function RevenueChart({ data = [] }: RevenueChartProps) {
+  const hasValues = data.some((d) => d.revenue > 0 || d.expenses > 0);
+
+  if (!hasValues) {
+    return (
+      <div className="mt-4 flex h-[230px] w-full items-center justify-center rounded-xl border border-dashed border-outline-variant bg-surface-low/40 px-4 text-center text-xs text-slate">
+        No revenue or spend recorded yet. Data will appear here automatically as sales and expenses are logged.
+      </div>
+    );
+  }
 
   return (
     <div className="h-[250px] w-full pt-2">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart
-          data={chartData}
+          data={data}
           margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
           barGap={6}
         >

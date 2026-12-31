@@ -31,6 +31,22 @@ export interface RecentSaleSummary {
   soldAt: string;
 }
 
+export interface LowStockWatchItem {
+  id: string;
+  name: string;
+  remaining: number;
+  threshold: number;
+  isLowest: boolean;
+}
+
+export interface AuditLogSummary {
+  id: string;
+  title: string;
+  detail: string;
+  time: string;
+  type: string;
+}
+
 export interface FinancialSnapshot {
   range: FinanceRange;
   activeSalesCount: number;
@@ -47,6 +63,8 @@ export interface FinancialSnapshot {
   grossMarginPct: number;
   stockValueAtCost: number;
   lowStockCount: number;
+  lowStockItems: LowStockWatchItem[];
+  auditLogs: AuditLogSummary[];
   monthly: MonthlyFinancePoint[];
   timeline: TimelineEntry[];
   recentSales: RecentSaleSummary[];
@@ -106,6 +124,8 @@ export async function loadFinancialSnapshot(
     grossMarginPct: 0,
     stockValueAtCost: 0,
     lowStockCount: 0,
+    lowStockItems: [],
+    auditLogs: [],
     monthly: emptyMonthly,
     timeline: [],
     recentSales: [],
@@ -115,7 +135,7 @@ export async function loadFinancialSnapshot(
     const supabase = createSupabaseBrowserClient();
     const cutoff = getRangeCutoff(range);
 
-    const [salesRes, expensesRes, movementsRes, variantsRes] = await Promise.all([
+    const [salesRes, expensesRes, movementsRes, variantsRes, auditRes] = await Promise.all([
       supabase
         .from("sales")
         .select(
@@ -133,7 +153,12 @@ export async function loadFinancialSnapshot(
         .order("created_at", { ascending: false }),
       supabase
         .from("product_variants")
-        .select("cost_price, stock_quantity, low_stock_threshold, is_active"),
+        .select("id, label, cost_price, stock_quantity, low_stock_threshold, is_active, products(name)"),
+      supabase
+        .from("audit_logs")
+        .select("id, action, entity_type, summary, created_at")
+        .order("created_at", { ascending: false })
+        .limit(6),
     ]);
 
     const firstError =
@@ -260,14 +285,40 @@ export async function loadFinancialSnapshot(
 
     let stockValueAtCost = 0;
     let lowStockCount = 0;
+    const rawLowItems: Array<{ id: string; name: string; remaining: number; threshold: number }> = [];
     for (const v of variantsRes.data ?? []) {
       if (!v.is_active) continue;
       const qty = Math.max(0, Number(v.stock_quantity) || 0);
       const cost = Math.max(0, Number(v.cost_price) || 0);
       const threshold = v.low_stock_threshold ?? 5;
       stockValueAtCost += qty * cost;
-      if (qty <= threshold) lowStockCount += 1;
+      if (qty <= threshold) {
+        lowStockCount += 1;
+        const prod = v.products as { name?: string } | Array<{ name?: string }> | null;
+        const prodName = Array.isArray(prod) ? prod[0]?.name : prod?.name;
+        rawLowItems.push({
+          id: v.id,
+          name: prodName ? `${prodName} (${v.label})` : v.label,
+          remaining: qty,
+          threshold,
+        });
+      }
     }
+    rawLowItems.sort((a, b) => a.remaining - b.remaining);
+    const lowStockItems: LowStockWatchItem[] = rawLowItems
+      .slice(0, 5)
+      .map((item, idx) => ({ ...item, isLowest: idx === 0 }));
+
+    const auditLogs: AuditLogSummary[] = (auditRes.data ?? []).map((entry) => ({
+      id: entry.id,
+      title: entry.action,
+      detail: entry.summary,
+      type: entry.entity_type,
+      time: new Date(entry.created_at).toLocaleDateString("en-NG", {
+        day: "numeric",
+        month: "short",
+      }),
+    }));
 
     const monthly = Array.from(monthMap.values()).map((m) => ({
       ...m,
@@ -299,6 +350,8 @@ export async function loadFinancialSnapshot(
       grossMarginPct,
       stockValueAtCost,
       lowStockCount,
+      lowStockItems,
+      auditLogs,
       monthly,
       timeline,
       recentSales,
