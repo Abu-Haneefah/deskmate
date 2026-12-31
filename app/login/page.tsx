@@ -35,11 +35,11 @@ export default function CustomerLoginPage() {
 
     if (!isSupabaseConfigured()) {
       toast({
-        title: "Demo mode active",
-        description: "Opening your customer inventory ledger preview.",
-        variant: "copper",
+        title: "Authentication unavailable",
+        description: "Supabase environment variables are not configured.",
+        variant: "error",
       });
-      router.push("/app");
+      setSubmitting(false);
       return;
     }
 
@@ -60,12 +60,17 @@ export default function CustomerLoginPage() {
         return;
       }
 
+      const params = new URLSearchParams(window.location.search);
+      const nextParam = params.get("next");
+      const safeNext =
+        nextParam && nextParam.startsWith("/app") ? nextParam : "/app";
+
       toast({
         title: "Signed in",
         description: "Opening your supply ledger.",
         variant: "copper",
       });
-      router.push("/app");
+      router.push(safeNext);
       router.refresh();
     } catch (err) {
       toast({

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MapPin, Menu, MessageCircle, Plus, Search, X } from "lucide-react";
 import { CustomerSidebar } from "./CustomerSidebar";
+import { CustomerAuthGuard } from "./CustomerAuthGuard";
 import {
   CustomerPortalProvider,
   suggestedReorderQty,
@@ -181,8 +182,10 @@ function CustomerShellInner({ children }: { children: React.ReactNode }) {
 
 export function CustomerShell({ children }: { children: React.ReactNode }) {
   return (
-    <CustomerPortalProvider>
-      <CustomerShellInner>{children}</CustomerShellInner>
-    </CustomerPortalProvider>
+    <CustomerAuthGuard>
+      <CustomerPortalProvider>
+        <CustomerShellInner>{children}</CustomerShellInner>
+      </CustomerPortalProvider>
+    </CustomerAuthGuard>
   );
 }
