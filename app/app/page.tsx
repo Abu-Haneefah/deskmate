@@ -39,6 +39,7 @@ export default function CustomerOverviewPage() {
     stockHealthPct,
     shortestRunwayItem,
     monthlySpend,
+    currentMonthLabel,
     logUsage,
   } = useCustomerPortal();
 
@@ -169,10 +170,7 @@ export default function CustomerOverviewPage() {
           label="Spending this month"
           value={monthlySpend}
           prefix="₦"
-          badgeText={new Date().toLocaleString("en-NG", {
-            month: "short",
-            year: "numeric",
-          })}
+          badgeText={currentMonthLabel}
           badgeVariant="neutral"
           caption="Synced from Deskmate receipts"
           icon={<Wallet className="h-3.5 w-3.5" />}

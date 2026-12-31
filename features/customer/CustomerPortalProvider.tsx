@@ -179,6 +179,7 @@ interface CustomerPortalContextValue {
   stockHealthPct: number;
   shortestRunwayItem: { item: CustomerInventoryItem; days: number } | null;
   monthlySpend: number;
+  currentMonthLabel: string;
   updateProfile: (patch: Partial<CustomerProfile>) => void;
   addLocation: (name: string) => void;
   removeLocation: (name: string) => void;
@@ -225,6 +226,11 @@ export function CustomerPortalProvider({
   const [syncedOrderIds, setSyncedOrderIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("all");
+  const [currentPeriod, setCurrentPeriod] = useState<{
+    month: number;
+    year: number;
+    label: string;
+  } | null>(null);
   const hydratedRef = useRef(false);
   const idCounterRef = useRef(100);
 
@@ -245,6 +251,15 @@ export function CustomerPortalProvider({
   // Hydrate from localStorage + live Supabase Auth profile
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      const now = new Date();
+      setCurrentPeriod({
+        month: now.getMonth(),
+        year: now.getFullYear(),
+        label: now.toLocaleString("en-NG", {
+          month: "short",
+          year: "numeric",
+        }),
+      });
       try {
         // Purge old cached demo keys so previous starter items never persist
         window.localStorage.removeItem("deskmate-customer-portal-v1");
@@ -717,17 +732,19 @@ export function CustomerPortalProvider({
   }, [scopedItems]);
 
   const monthlySpend = useMemo(() => {
-    const now = new Date();
+    if (!currentPeriod) return 0;
     return orders
       .filter((o) => {
         const d = new Date(o.dateIso);
         return (
-          d.getMonth() === now.getMonth() &&
-          d.getFullYear() === now.getFullYear()
+          d.getMonth() === currentPeriod.month &&
+          d.getFullYear() === currentPeriod.year
         );
       })
       .reduce((sum, o) => sum + o.totalAmount, 0);
-  }, [orders]);
+  }, [orders, currentPeriod]);
+
+  const currentMonthLabel = currentPeriod?.label ?? "This month";
 
   return (
     <CustomerPortalContext.Provider
@@ -745,6 +762,7 @@ export function CustomerPortalProvider({
         stockHealthPct,
         shortestRunwayItem,
         monthlySpend,
+        currentMonthLabel,
         updateProfile,
         addLocation,
         removeLocation,
